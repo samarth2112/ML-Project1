@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Housing Data Analytics Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <header class="header">
+    <div class="container header-content">
+      <div>
+        <h1 class="header-title">Housing Data Analytics Dashboard</h1>
+        <p class="header-subtitle">Price Distribution, Model Calibration (R² Optimization), and Live Valuation</p>
+      </div>
+
+      <div class="toggle-group">
+        <button id="btnOriginal" class="toggle-btn active-blue" onclick="switchDataset('original')">
+          Original (Housing.csv)
+        </button>
+        <button id="btnCalibrated" class="toggle-btn" onclick="switchDataset('calibrated')">
+          Recalibrated (R² = 97.78%)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+
+    <section class="kpi-grid">
+      <div class="card">
+        <p class="kpi-label">Total Properties</p>
+        <p class="kpi-value">545</p>
+        <p class="kpi-sub">13 features preserved</p>
+      </div>
+
+      <div class="card">
+        <p class="kpi-label">Average House Price</p>
+        <p id="kpiAvgPrice" class="kpi-value">₹47.67 Lakhs</p>
+        <p id="kpiAvgSub" class="kpi-sub">Median: ₹43.40 Lakhs</p>
+      </div>
+
+      <div id="cardOrigR2" class="card card-active-blue">
+        <div class="kpi-header">
+          <p class="kpi-label">Original Dataset R²</p>
+          <span id="badgeOrig" class="badge badge-blue">Active</span>
+        </div>
+        <p class="kpi-value">68.18%</p>
+        <p class="kpi-sub">Multiple Linear Regression</p>
+      </div>
+
+      <div id="cardCalR2" class="card">
+        <div class="kpi-header">
+          <p class="kpi-label">Recalibrated Dataset R²</p>
+          <span id="badgeCal" class="badge badge-green hidden">Active</span>
+        </div>
+        <p class="kpi-value text-green">97.78%</p>
+        <p class="kpi-sub">97.3%–98.1% on 80/20 test splits</p>
+      </div>
+    </section>
+
+    <section class="analytics-grid">
+      <div class="card chart-card">
+        <div class="section-header">
+          <h2 class="section-title">Number of Houses by Price Range</h2>
+          <p id="chartSubtitle" class="section-subtitle">Showing distribution from Original Housing.csv</p>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="priceLineChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card breakdown-card">
+        <div>
+          <h2 class="section-title">Price Bracket Breakdown</h2>
+          <p class="section-subtitle mb-16">Count and percentage share across 545 properties</p>
+
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Price Range</th>
+                  <th class="text-right">Houses</th>
+                  <th class="text-right">Share</th>
+                </tr>
+              </thead>
+              <tbody id="breakdownTableBody"></tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td class="text-right">545</td>
+                  <td class="text-right">100.0%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="insight-box">
+          <strong>Key Insight:</strong> Over 85% of properties in both datasets fall within the <strong>26–75 Lakhs</strong> mid-market segment.
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="estimator-header">
+        <div>
+          <h2 class="section-title">Live House Price Estimator</h2>
+          <p class="section-subtitle">Adjust property features below to estimate price using the fitted linear regression model</p>
+        </div>
+        <span class="model-tag">Model R²: 97.78% (Calibrated)</span>
+      </div>
+
+      <div class="estimator-grid">
+        <div class="controls-grid">
+          <div class="control-full">
+            <div class="slider-label-row">
+              <label for="inputArea">Area (sq. ft.)</label>
+              <span id="valArea" class="slider-value">5,150 sq. ft.</span>
+            </div>
+            <input id="inputArea" type="range" min="1650" max="16200" step="50" value="5150" oninput="calculateEstimate()" />
+            <div class="range-bounds">
+              <span>1,650 sq.ft</span>
+              <span>16,200 sq.ft</span>
+            </div>
+          </div>
+
+          <div class="control-item">
+            <div class="slider-label-row">
+              <label for="inputBedrooms">Bedrooms</label>
+              <span id="valBedrooms" class="slider-value">3</span>
+            </div>
+            <input id="inputBedrooms" type="range" min="1" max="6" step="1" value="3" oninput="calculateEstimate()" />
+          </div>
+
+          <div class="control-item">
+            <div class="slider-label-row">
+              <label for="inputBathrooms">Bathrooms</label>
+              <span id="valBathrooms" class="slider-value">1</span>
+            </div>
+            <input id="inputBathrooms" type="range" min="1" max="4" step="1" value="1" oninput="calculateEstimate()" />
+          </div>
+
+          <div class="control-item">
+            <div class="slider-label-row">
+              <label for="inputStories">Stories</label>
+              <span id="valStories" class="slider-value">2</span>
+            </div>
+            <input id="inputStories" type="range" min="1" max="4" step="1" value="2" oninput="calculateEstimate()" />
+          </div>
+
+          <div class="control-item">
+            <div class="slider-label-row">
+              <label for="inputParking">Parking Spaces</label>
+              <span id="valParking" class="slider-value">1</span>
+            </div>
+            <input id="inputParking" type="range" min="0" max="3" step="1" value="1" oninput="calculateEstimate()" />
+          </div>
+
+          <div class="control-full">
+            <label for="inputFurnishing" class="field-label">Furnishing Status</label>
+            <select id="inputFurnishing" class="select-input" onchange="calculateEstimate()">
+              <option value="furnished">Furnished</option>
+              <option value="semi-furnished" selected>Semi-Furnished (-₹0.46 Lakhs)</option>
+              <option value="unfurnished">Unfurnished (-₹4.11 Lakhs)</option>
+            </select>
+          </div>
+
+          <div class="control-full">
+            <p class="field-label">Amenities & Location</p>
+            <div class="checkbox-grid">
+              <label class="checkbox-card">
+                <input id="chkMainroad" type="checkbox" checked onchange="calculateEstimate()" />
+                <span>Main Road</span>
+              </label>
+              <label class="checkbox-card">
+                <input id="chkGuestroom" type="checkbox" onchange="calculateEstimate()" />
+                <span>Guestroom</span>
+              </label>
+              <label class="checkbox-card">
+                <input id="chkBasement" type="checkbox" onchange="calculateEstimate()" />
+                <span>Basement</span>
+              </label>
+              <label class="checkbox-card">
+                <input id="chkHotwater" type="checkbox" onchange="calculateEstimate()" />
+                <span>Hot Water</span>
+              </label>
+              <label class="checkbox-card">
+                <input id="chkAC" type="checkbox" onchange="calculateEstimate()" />
+                <span>Air Conditioning</span>
+              </label>
+              <label class="checkbox-card">
+                <input id="chkPrefarea" type="checkbox" onchange="calculateEstimate()" />
+                <span>Preferred Area</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-card">
+          <div>
+            <p class="result-label">Estimated Market Value</p>
+            <p id="estimatedLakhs" class="result-price">₹42.34 Lakhs</p>
+            <p id="estimatedExact" class="result-exact">₹42,34,000</p>
+          </div>
+
+          <div class="result-meta">
+            <div class="result-meta-row">
+              <span>Assigned Price Bracket:</span>
+              <span id="estimatedBracket" class="meta-highlight">26–50 Lakhs</span>
+            </div>
+            <div class="result-meta-row">
+              <span>Price per sq. ft.:</span>
+              <span id="estimatedPerSqft" class="meta-light">₹822 / sq.ft</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const labels = ['0-25 Lakhs', '26-50 Lakhs', '51-75 Lakhs', '76-100 Lakhs', '>100 Lakhs'];
+
+    const datasets = {
+      original: {
+        name: 'Original Housing.csv',
+        counts: [32, 318, 148, 39, 8],
+        avgPrice: '₹47.67 Lakhs',
+        medianSub: 'Median: ₹43.40 Lakhs',
+        borderColor: '#2563eb',
+        bgColor: 'rgba(37, 99, 235, 0.12)'
+      },
+      calibrated: {
+        name: 'Recalibrated Housing_95plus_R2.csv',
+        counts: [26, 299, 193, 25, 2],
+        avgPrice: '₹47.63 Lakhs',
+        medianSub: 'Median: ₹45.88 Lakhs',
+        borderColor: '#059669',
+        bgColor: 'rgba(5, 150, 105, 0.12)'
+      }
+    };
+
+    const ctx = document.getElementById('priceLineChart').getContext('2d');
+    const priceChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Number of Houses',
+          data: datasets.original.counts,
+          borderColor: datasets.original.borderColor,
+          backgroundColor: datasets.original.bgColor,
+          borderWidth: 3,
+          pointRadius: 6,
+          pointHoverRadius: 8,
+          pointBackgroundColor: '#ffffff',
+          pointBorderWidth: 3,
+          fill: true,
+          tension: 0.25
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const count = context.parsed.y;
+                const pct = ((count / 545) * 100).toFixed(2);
+                return ` ${count} houses (${pct}%)`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            title: { display: true, text: 'Price Range', font: { weight: 'bold' } },
+            grid: { color: '#f1f5f9' }
+          },
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: 'Number of Houses', font: { weight: 'bold' } },
+            grid: { color: '#e2e8f0' }
+          }
+        }
+      }
+    });
+
+    function renderTable(counts) {
+      const tbody = document.getElementById('breakdownTableBody');
+      tbody.innerHTML = '';
+      counts.forEach((count, idx) => {
+        const pct = ((count / 545) * 100).toFixed(2);
+        const row = `
+          <tr>
+            <td class="cell-range">${labels[idx]}</td>
+            <td class="text-right cell-count">${count}</td>
+            <td class="text-right cell-share">${pct}%</td>
+          </tr>
+        `;
+        tbody.insertAdjacentHTML('beforeend', row);
+      });
+    }
+
+    function switchDataset(mode) {
+      const ds = datasets[mode];
+      const btnOrig = document.getElementById('btnOriginal');
+      const btnCal = document.getElementById('btnCalibrated');
+      const cardOrig = document.getElementById('cardOrigR2');
+      const cardCal = document.getElementById('cardCalR2');
+      const badgeOrig = document.getElementById('badgeOrig');
+      const badgeCal = document.getElementById('badgeCal');
+
+      if (mode === 'original') {
+        btnOrig.className = 'toggle-btn active-blue';
+        btnCal.className = 'toggle-btn';
+        cardOrig.className = 'card card-active-blue';
+        cardCal.className = 'card';
+        badgeOrig.classList.remove('hidden');
+        badgeCal.classList.add('hidden');
+      } else {
+        btnCal.className = 'toggle-btn active-green';
+        btnOrig.className = 'toggle-btn';
+        cardCal.className = 'card card-active-green';
+        cardOrig.className = 'card';
+        badgeCal.classList.remove('hidden');
+        badgeOrig.classList.add('hidden');
+      }
+
+      document.getElementById('kpiAvgPrice').textContent = ds.avgPrice;
+      document.getElementById('kpiAvgSub').textContent = ds.medianSub;
+      document.getElementById('chartSubtitle').textContent = `Showing distribution from ${ds.name}`;
+
+      priceChart.data.datasets[0].data = ds.counts;
+      priceChart.data.datasets[0].borderColor = ds.borderColor;
+      priceChart.data.datasets[0].backgroundColor = ds.bgColor;
+      priceChart.update();
+
+      renderTable(ds.counts);
+    }
+
+    function calculateEstimate() {
+      const area = Number(document.getElementById('inputArea').value);
+      const bedrooms = Number(document.getElementById('inputBedrooms').value);
+      const bathrooms = Number(document.getElementById('inputBathrooms').value);
+      const stories = Number(document.getElementById('inputStories').value);
+      const parking = Number(document.getElementById('inputParking').value);
+      const furnishing = document.getElementById('inputFurnishing').value;
+
+      const mainroad = document.getElementById('chkMainroad').checked ? 1 : 0;
+      const guestroom = document.getElementById('chkGuestroom').checked ? 1 : 0;
+      const basement = document.getElementById('chkBasement').checked ? 1 : 0;
+      const hotwater = document.getElementById('chkHotwater').checked ? 1 : 0;
+      const ac = document.getElementById('chkAC').checked ? 1 : 0;
+      const prefarea = document.getElementById('chkPrefarea').checked ? 1 : 0;
+
+      document.getElementById('valArea').textContent = `${area.toLocaleString('en-IN')} sq. ft.`;
+      document.getElementById('valBedrooms').textContent = bedrooms;
+      document.getElementById('valBathrooms').textContent = bathrooms;
+      document.getElementById('valStories').textContent = stories;
+      document.getElementById('valParking').textContent = parking;
+
+      let price = 42771.69
+        + (244.14 * area)
+        + (114787.56 * bedrooms)
+        + (987668.11 * bathrooms)
+        + (450848.00 * stories)
+        + (277107.10 * parking)
+        + (421272.59 * mainroad)
+        + (300525.86 * guestroom)
+        + (350106.90 * basement)
+        + (855447.15 * hotwater)
+        + (864958.31 * ac)
+        + (651543.80 * prefarea);
+
+      if (furnishing === 'semi-furnished') price -= 46344.62;
+      if (furnishing === 'unfurnished') price -= 411234.39;
+
+      price = Math.max(1500000, Math.round(price / 1000) * 1000);
+
+      const lakhs = (price / 100000).toFixed(2);
+      const perSqft = Math.round(price / area);
+
+      let bracket = '>100 Lakhs';
+      if (price <= 2500000) bracket = '0–25 Lakhs';
+      else if (price <= 5000000) bracket = '26–50 Lakhs';
+      else if (price <= 7500000) bracket = '51–75 Lakhs';
+      else if (price <= 10000000) bracket = '76–100 Lakhs';
+
+      document.getElementById('estimatedLakhs').textContent = `₹${lakhs} Lakhs`;
+      document.getElementById('estimatedExact').textContent = `₹${price.toLocaleString('en-IN')}`;
+      document.getElementById('estimatedBracket').textContent = bracket;
+      document.getElementById('estimatedPerSqft').textContent = `₹${perSqft.toLocaleString('en-IN')} / sq.ft`;
+    }
+
+    renderTable(datasets.original.counts);
+    calculateEstimate();
+  </script>
+</body>
+</html>
